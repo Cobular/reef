@@ -5,6 +5,8 @@ export interface UserRow {
   login: string;
   /** The name Reef shows instead of the login, if the account chose one. */
   display_name: string | null;
+  /** 1 if the account shows its GitHub avatar even with a display name set. */
+  show_github_avatar: number;
   created_at: number;
   banned: number;
   /** Session cookies issued at or before this time are refused (sign-out everywhere, unban). */
@@ -20,9 +22,12 @@ export function shownName(u: string): string {
   return `COALESCE(${u}.display_name, ${u}.login)`;
 }
 
-/** SQL that is 1 when the account in alias `u` chose a display name (so hide its GitHub face). */
+/**
+ * SQL that is 1 when the portal should hide the GitHub avatar of the account in alias `u`: it
+ * chose a display name and didn't opt in to showing its picture beside it.
+ */
 export function aliased(u: string): string {
-  return `(${u}.display_name IS NOT NULL)`;
+  return `(${u}.display_name IS NOT NULL AND ${u}.show_github_avatar = 0)`;
 }
 
 export interface FileRow {
@@ -146,6 +151,14 @@ export async function setDisplayName(
     if (String(error).includes("UNIQUE")) return false;
     throw error;
   }
+}
+
+/** Whether the portal shows the account's GitHub avatar beside its display name. */
+export async function setShowGithubAvatar(db: D1Database, id: number, show: boolean) {
+  await db
+    .prepare("UPDATE users SET show_github_avatar = ? WHERE id = ?")
+    .bind(show ? 1 : 0, id)
+    .run();
 }
 
 /**

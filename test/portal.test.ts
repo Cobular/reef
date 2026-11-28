@@ -614,13 +614,28 @@ describe("schools", () => {
     expect(refused.status).toBe(400);
     expect(await refused.text()).toContain("That name is taken");
     const saved = await followFlash(await post("/account/name", bob, { name: "reef-bob" }), bob);
-    expect(saved).toContain("Saved. Reef now shows you as reef-bob.");
+    expect(saved).toContain("Saved. Reef now shows you as reef-bob, without your GitHub picture.");
     expect(saved).toContain('value="reef-bob"');
 
     const page = await (await get(`/schools/${school.school.id}`, admin)).text();
     expect(page).toContain("reef-bob");
     expect(page).not.toContain(`avatars.githubusercontent.com/u/${bob.userId}?`);
     expect(page).toContain(`avatars.githubusercontent.com/u/${admin.userId}?`);
+
+    // Bob opts in to showing his picture beside the name.
+    const shown = await followFlash(
+      await post("/account/name", bob, { name: "reef-bob", show_avatar: "1" }),
+      bob,
+    );
+    expect(shown).toContain("Saved. Reef now shows you as reef-bob, with your GitHub picture.");
+    expect(shown).toMatch(/name="show_avatar" value="1"[^>]*checked/);
+    const again = await (await get(`/schools/${school.school.id}`, admin)).text();
+    expect(again).toContain("reef-bob");
+    expect(again).toContain(`avatars.githubusercontent.com/u/${bob.userId}?`);
+    // A refused name keeps the box as it was submitted.
+    const kept = await post("/account/name", bob, { name: "bad name", show_avatar: "1" });
+    expect(kept.status).toBe(400);
+    expect(await kept.text()).toMatch(/name="show_avatar" value="1"[^>]*checked/);
   });
 
   it("lists schools as stretched links that say who is in them", async () => {
