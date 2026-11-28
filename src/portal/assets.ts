@@ -3,7 +3,7 @@
  * caching. ASSET_VERSION is part of every URL: change it whenever any of these strings change
  * (test/portal.test.ts checks it against a hash of the content and prints the new value).
  */
-export const ASSET_VERSION = "62e4f2a3d0";
+export const ASSET_VERSION = "9e641bd304";
 
 export const CSS = `:root{--bg:#F6F3ED;--surface:#FFFFFF;--ink:#0E2A3A;--muted:#5A6A72;--line:#E2DCD1;--sea:#1D6A86;--coral:#C4492F;--ok:#276F4F;--warn:#915D10;--danger:#B42318;--on-solid:#FFFFFF;--mono:ui-monospace,SFMono-Regular,Menlo,monospace;color-scheme:light dark}
 @media (prefers-color-scheme:dark){:root{--bg:#0B1A22;--surface:#10242E;--ink:#E6EDF0;--muted:#93A5AD;--line:#1F3744;--sea:#6CC3DD;--coral:#F0806A;--ok:#5CC79A;--warn:#E0A84A;--danger:#F17C70;--on-solid:#0B1A22}}
@@ -19,7 +19,7 @@ code,.mono{font-family:var(--mono);font-size:.92em}
 .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .skip{position:absolute;left:16px;top:-48px;background:var(--surface);padding:8px 12px;border-radius:8px;z-index:9}
 .skip:focus{top:8px}
-.wrap{width:100%;max-width:64rem;margin:0 auto;padding:0 24px}
+.wrap{width:100%;max-width:64rem;margin:0 auto;padding-inline:24px}
 .muted{color:var(--muted)}.small{font-size:13px}
 .top{background:var(--surface);border-bottom:1px solid var(--line)}
 .top-in{display:flex;align-items:center;gap:28px;min-height:60px}
@@ -237,7 +237,8 @@ td:last-child,th:last-child{text-align:right}
 .steps li::before{content:counter(step);position:absolute;left:0;top:-1px;display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--ink);color:var(--bg);font-size:13px;font-weight:650}
 .steps strong{display:block;color:var(--ink)}
 .steps .copy{margin-top:12px}
-@media (max-width:720px){.wrap{padding:0 16px}.top-in{flex-wrap:wrap;gap:0 16px;padding-top:10px}.nav{order:3;width:100%;margin:6px -10px 4px}.me-login{display:none}.main{padding-top:24px}.row{grid-template-columns:1fr;gap:12px;padding:16px}.row.file,.row.link{grid-template-columns:1fr}.row-actions{justify-content:flex-start}.row.file .row-actions{justify-content:flex-end}.confirm-panel{right:auto;left:0}.row.file .confirm-panel{left:auto;right:0}.split{grid-template-columns:1fr}.kv{grid-template-columns:1fr;gap:2px}.kv dd{margin-bottom:10px}.copy{flex-direction:column;align-items:stretch}.hero{padding:24px 0 48px}.hero h1{font-size:38px}.transcript{margin:0 -16px;padding:0;border-radius:0;border-left:0;border-right:0}.msg{grid-template-columns:24px minmax(0,1fr);gap:10px;padding:12px 16px 12px 13px}.msg .avatar{width:24px;height:24px;font-size:11px}.msg-head{flex-wrap:wrap;row-gap:2px}.msg-via{flex-basis:auto}@media (max-width:420px){.seg label{padding:8px 10px;font-size:14px}}
+@media (max-width:720px){.wrap{padding-inline:16px}.top-in{flex-wrap:wrap;gap:0 16px;padding-top:10px}.nav{order:3;width:100%;margin:6px -10px 4px}.me-login{display:none}.main{padding-top:24px}.row{grid-template-columns:1fr;gap:12px;padding:16px}.row.file,.row.link{grid-template-columns:1fr}.row-actions{justify-content:flex-start}.row.file .row-actions{justify-content:flex-end}.confirm-panel{right:auto;left:0}.row.file .confirm-panel{left:auto;right:0}.split{grid-template-columns:1fr}.kv{grid-template-columns:1fr;gap:2px}.kv dd{margin-bottom:10px}.copy{flex-direction:column;align-items:stretch}.hero{padding:24px 0 48px}.hero h1{font-size:38px}.transcript{margin:0 -16px;padding:0;border-radius:0;border-left:0;border-right:0}.msg{grid-template-columns:24px minmax(0,1fr);gap:10px;padding:12px 16px 12px 13px}.msg .avatar{width:24px;height:24px;font-size:11px}.msg-head{flex-wrap:wrap;row-gap:2px}.msg-via{flex-basis:auto}}
+@media (max-width:420px){.seg label{padding:8px 10px;font-size:14px}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 `;
 
