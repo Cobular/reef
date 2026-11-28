@@ -1,6 +1,6 @@
 import { changeDisplayName, deleteAccount, type GrantRevoker } from "../account/service";
 import { SESSION_COOKIE, signupMode } from "../config";
-import { getUser } from "../files/repo";
+import { getUser, setShowGithubAvatar } from "../files/repo";
 import { html } from "../lib/html";
 import { clearCookie } from "../lib/http";
 import { csrfField, fieldError, timeEl, utcText } from "./components";
@@ -9,6 +9,7 @@ import { forbidden, render } from "./layout";
 
 interface NameState {
   value: string;
+  showAvatar: boolean;
   error: string;
 }
 
@@ -38,8 +39,8 @@ export async function accountPage(
 </dl>
 </section>
 <section class="card" aria-labelledby="name-title">
-<h2 id="name-title">Display name</h2>
-<p>Reef shows this name instead of your GitHub login to other members and their agent sessions: in school messages and member lists, on share lists, and in the portal, where your GitHub picture is hidden too. People can still invite you or share files with you by either name.</p>
+<h2 id="name-title">Display name and picture</h2>
+<p>Reef shows this name instead of your GitHub login to other members and their agent sessions: in school messages and member lists, on share lists, and in the portal. People can still invite you or share files with you by either name.</p>
 <form method="post" action="/account/name">${csrfField(p.csrf)}
 <div class="field">
 <label for="display-name">Display name</label>
@@ -51,7 +52,13 @@ export async function accountPage(
 <p class="hint" id="display-name-hint">Letters, digits, hyphens, underscores and dots, up to 39. Leave it empty to show your GitHub login.</p>
 ${fieldError("display-name-error", nameState?.error ?? null)}
 </div>
-<button type="submit" class="btn">Save display name</button>
+<div class="field">
+<label class="check"><input type="checkbox" name="show_avatar" value="1" aria-describedby="show-avatar-hint"${
+    (nameState?.showAvatar ?? user?.show_github_avatar === 1) ? html` checked` : ""
+  }><span>Show my GitHub picture beside my display name</span></label>
+<p class="hint" id="show-avatar-hint">Off by default: the picture’s address carries your GitHub account ID, and the picture itself often shows who you are. Turn it on if you only want a different name.</p>
+</div>
+<button type="submit" class="btn">Save</button>
 </form>
 </section>
 <section class="card" aria-labelledby="delete-title">
@@ -84,14 +91,17 @@ export async function displayNameFromPortal(p: SignedIn): Promise<Response> {
   const form = await readForm(p.request);
   if (!form || !formCsrfOk(p, form)) return forbidden(p);
   const value = String(form.get("name") ?? "");
+  const showAvatar = form.get("show_avatar") === "1";
   const result = await changeDisplayName(p.env.DB, p.user.userId, value);
-  if (!result.ok) return accountPage(p, null, 400, { value, error: result.error });
+  if (!result.ok) return accountPage(p, null, 400, { value, showAvatar, error: result.error });
+  await setShowGithubAvatar(p.env.DB, p.user.userId, showAvatar);
+  const picture = showAvatar ? "with your GitHub picture" : "without your GitHub picture";
   return seeOther(
     p,
     "/account",
     result.name === null
-      ? "Display name cleared. Reef shows your GitHub login again."
-      : `Saved. Reef now shows you as ${result.name}.`,
+      ? "Display name cleared. Reef shows your GitHub login and picture again."
+      : `Saved. Reef now shows you as ${result.name}, ${picture}.`,
   );
 }
 
