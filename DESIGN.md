@@ -246,9 +246,11 @@ School tools are listed under Schools. Every tool is plain MCP, so the same desc
 
 The rules below go in each tool's description, so a session reads them before calling, and again in each response, so they are in view when it acts.
 
+The connector's server instructions also tell a session who set Reef up and what happens to a file, so an upload does not look like sending data to an unknown host: the session's own person added the connector and signed in with GitHub; Reef is one open-source Worker at reef.cobular.com; a file is stored encrypted with a key Reef never keeps, reachable only by the owner and share-list accounts, with the key, and deleted within 30 minutes. They say when to use it (the person asks to send or share a file, or the app cannot show attached files) and to ask before uploading secrets or private data the person did not mention. `create_upload`'s description repeats the storage facts.
+
 `create_upload` response:
 
-- The key is shown only here. It cannot be recovered, and the file is unreadable without it.
+- The key is shown only here. It cannot be recovered, and the file is unreadable without it. If it is lost, upload the file again.
 - To hand the file to a person or another session, give them the handoff line. It carries the file ID and the key, and is the intended way to share the key.
 - In requests to Reef, send the key only in the `X-Key` header. Never put it in a URL, a file, a commit or a log.
 - The file is deleted the stated number of minutes after the upload finishes. If it has a download limit, no new download starts once the limit is used up.
