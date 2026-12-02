@@ -1,5 +1,9 @@
-import { McpServer } from "@modelcontextprotocol/server";
-import { createMcpHandler } from "agents/mcp/server";
+import {
+  createMcpHandler,
+  localhostAllowedOrigins,
+  McpServer,
+  originValidationResponse,
+} from "@modelcontextprotocol/server";
 import { z } from "zod";
 import { RATE_LIMITS } from "../config";
 import { quoted, utc } from "../files/commands";
@@ -15,6 +19,7 @@ import {
   shareFile,
 } from "../files/service";
 import { mcpRefusal } from "../guard";
+import { logError } from "../lib/log";
 import { limitMessage, overLimit } from "../lib/rate-limit";
 import {
   bullets,
@@ -250,7 +255,8 @@ export function buildServer(env: Env, caller: Caller, partSize: number): McpServ
 /**
  * The OAuth provider's apiHandler for /mcp. The provider has already validated the bearer
  * token and put the grant's props in ctx.props; this refuses banned accounts and serves a fresh,
- * stateless MCP server for the request (no Durable Objects needed).
+ * stateless MCP server for the request (no Durable Objects needed). The SDK's handler serves
+ * both the 2026-07-28 protocol and stateless 2025-era clients.
  */
 export function mcpApiHandler(partSize: number) {
   return {
@@ -259,6 +265,13 @@ export function mcpApiHandler(partSize: number) {
       if (typeof props?.userId !== "number" || typeof props.login !== "string") {
         return new Response("Unauthorized", { status: 401 });
       }
+      // The provider routes every path under /mcp here; only /mcp itself is the endpoint.
+      if (new URL(request.url).pathname !== "/mcp")
+        return new Response("Not Found", { status: 404 });
+      // The SDK's handler does no Origin checks of its own. Browsers may only call from localhost
+      // origins (requests without an Origin header, like most MCP clients, pass).
+      const badOrigin = originValidationResponse(request, localhostAllowedOrigins());
+      if (badOrigin) return badOrigin;
       // Before the D1 lookup; a rate-limited tool call still gets a readable tool error.
       if (await overLimit(env, "mcp", String(props.userId)))
         return mcpRefusal(request, 429, limitMessage("mcp"), {
@@ -269,8 +282,10 @@ export function mcpApiHandler(partSize: number) {
         return Response.json({ error: "account_suspended" }, { status: 403 });
       }
       const caller: Caller = { userId: user.id, login: user.login };
-      const handler = createMcpHandler(() => buildServer(env, caller, partSize), { route: "/mcp" });
-      return handler(request, env, ctx);
+      const handler = createMcpHandler(() => buildServer(env, caller, partSize), {
+        onerror: (error) => logError("mcp.handler_error", error),
+      });
+      return handler.fetch(request);
     },
   };
 }
