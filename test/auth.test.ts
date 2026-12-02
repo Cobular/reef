@@ -176,6 +176,9 @@ describe("portal sign-in", () => {
 
   it("signs out with the form token, everywhere", async () => {
     const { jar } = await portalLogin("alice");
+    // A session's form token derives from its issue time in ms; make the two sessions differ.
+    const issued = Date.now();
+    while (Date.now() === issued) await new Promise((resolve) => setTimeout(resolve, 1));
     const { jar: otherBrowser } = await portalLogin("alice");
     const form = { "Content-Type": "application/x-www-form-urlencoded" };
     const forged = await call(worker, req("/logout", jar, { method: "POST", headers: form }));

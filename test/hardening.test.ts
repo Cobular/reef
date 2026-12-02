@@ -254,6 +254,43 @@ describe("per-account MCP limit", () => {
   });
 });
 
+describe("MCP endpoint edges", () => {
+  beforeEach(async () => {
+    await resetDb();
+    await addUser(alice.userId, alice.login);
+  });
+
+  it("serves only /mcp itself, not paths under it", async () => {
+    const res = await mcpAs(
+      alice,
+      new Request(`${ORIGIN}/mcp/extra`, rpcRequest("tools/list")),
+      testEnv(),
+    );
+    expect(res.status).toBe(404);
+  });
+
+  it("refuses browser origins other than localhost, and allows requests without one", async () => {
+    const withOrigin = (origin: string) => {
+      const r = rpcRequest("tools/list");
+      const headers = new Headers(r.headers);
+      headers.set("Origin", origin);
+      return new Request(r, { headers });
+    };
+    expect((await mcpAs(alice, withOrigin("https://evil.example"), testEnv())).status).toBe(403);
+    expect((await mcpAs(alice, withOrigin("http://localhost:6274"), testEnv())).status).toBe(200);
+    expect((await mcpAs(alice, rpcRequest("tools/list"), testEnv())).status).toBe(200);
+  });
+
+  it("answers GET with 405: there is no server-to-client stream", async () => {
+    const res = await mcpAs(
+      alice,
+      new Request(`${ORIGIN}/mcp`, { headers: { Accept: "text/event-stream" } }),
+      testEnv(),
+    );
+    expect(res.status).toBe(405);
+  });
+});
+
 describe("per-account data limit", () => {
   it("refuses uploads and downloads with 429 after the token check", async () => {
     const up = await upload(10);
