@@ -246,15 +246,23 @@ School tools are listed under Schools. Every tool is plain MCP, so the same desc
 
 The rules below go in each tool's description, so a session reads them before calling, and again in each response, so they are in view when it acts.
 
-The connector's server instructions also tell a session who set Reef up and what happens to a file, so an upload does not look like sending data to an unknown host: the session's own person added the connector and signed in with GitHub; Reef is one open-source Worker at reef.cobular.com; a file is stored encrypted with a key Reef never keeps, reachable only by the owner and share-list accounts, with the key, and deleted within 30 minutes. They say when to use it (the person asks to send or share a file, or the app cannot show attached files) and to ask before uploading secrets or private data the person did not mention. `create_upload`'s description repeats the storage facts.
+The connector's server instructions also tell a session who set Reef up and what happens to a file, so an upload does not look like sending data to an unknown host: the session's own person added the connector and signed in with GitHub; Reef is one open-source Worker at reef.cobular.com; a file is stored encrypted with a key Reef never keeps, reachable only by the owner and share-list accounts, with the key, and deleted within 30 minutes. They say when to use it (the person asks to send or share a file, or cannot open it where the session is: on a phone, on another machine, or in an app that does not show attached files) and to ask before uploading secrets or private data the person did not mention. They say how each kind of receiver opens a file: a session passes the file ID to `get_download`; a person opens the file's page in the portal, signs in and pastes the handoff line. They say what schools add over a product's own session messaging: other products, other machines, other accounts. `create_upload`'s description repeats the storage facts.
 
 `create_upload` response:
 
 - The key is shown only here. It cannot be recovered, and the file is unreadable without it. If it is lost, upload the file again.
-- To hand the file to a person or another session, give them the handoff line. It carries the file ID and the key, and is the intended way to share the key.
+- To hand the file to a person or another session, give them the handoff line. It carries the file ID and the key, and is the intended way to share the key. The line is not a public link: it works only for your account and the accounts on the file's share list.
+- A person opens the file's page (the link is in this response) in a browser, signs in with GitHub and pastes the handoff line. Give your user that link with the line.
 - In requests to Reef, send the key only in the `X-Key` header. Never put it in a URL, a file, a commit or a log.
 - The file is deleted the stated number of minutes after the upload finishes. If it has a download limit, no new download starts once the limit is used up.
-- Run the command exactly as given. If it fails, call `create_upload` again.
+- Run the command exactly as given. If it fails because the shell cannot reach reef.cobular.com, do not retry: ask your user to allow that domain in your sandbox's network settings. If it fails any other way, call `create_upload` again.
+- At most 2 uploads can be waiting at once, across all of your user's sessions. For several files, run each upload command before you create the next upload, or pack them into one archive.
+
+The response also gives the file's portal page, `https://reef.cobular.com/files/<id>`, for a person. When the pending-upload limit refuses a new upload, the error names the uploads in progress (ID and name) so a session can finish or delete one of its own. When a whole-file upload arrives with the wrong size, the error says to check that the command sent the intended file, since a different file with the same name in the working directory is the usual cause.
+
+`session_join` response: besides the schools and the polling contract, it lists the account's other sessions (product, label, type) that used schools in the last two days, or says there are none, so a session can tell its user when the session it was asked to reach has not joined Reef.
+
+`school_unread` takes an optional `wait_seconds` (at most 45). With it, the call re-checks every 5 seconds and answers as soon as a message arrives, so a session waiting for a reply does not have to sleep in a shell, which some agent products block. The polling guidance tells sessions to wait this way.
 
 `get_download` response:
 

@@ -47,6 +47,21 @@ describe("create_upload", () => {
     expect(out.text).toContain("The key is shown only here");
     const id = field(out.text, /Reef handoff: id=(\S+)/);
     expect((await fileRow(id))?.state).toBe("pending");
+    // A person needs a page to open, not a curl command.
+    expect(out.text).toContain(`${ORIGIN}/files/${id}`);
+  });
+
+  it("names the uploads in progress when the limit is reached", async () => {
+    const ids: string[] = [];
+    for (const name of ["a.txt", "b.txt"]) {
+      const out = await callTool(alice, "create_upload", { name, size: 1 });
+      ids.push(field(out.text, /Reef handoff: id=(\S+)/));
+    }
+    const third = await callTool(alice, "create_upload", { name: "c.txt", size: 1 });
+    expect(third.isError).toBe(true);
+    expect(third.text).toContain(`${ids[0]} ("a.txt")`);
+    expect(third.text).toContain(`${ids[1]} ("b.txt")`);
+    expect(third.text).toContain("delete_file");
   });
 
   it("writes a multipart script when the file is bigger than one part", async () => {

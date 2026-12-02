@@ -7,6 +7,7 @@ import {
   handoffLine,
   multipartPython,
   multipartScript,
+  quoted,
   uploadCommand,
 } from "./commands";
 import { generateKey, parseKey } from "./key";
@@ -22,6 +23,7 @@ import {
   type ListedFile,
   listFilesFor,
   markDeleted,
+  pendingUploadNames,
   pendingUploads,
   deleteParts as removeParts,
   residentBytes,
@@ -138,11 +140,15 @@ async function capProblem(
       429,
       `Upload limit reached: ${caps.maxPerDay} uploads per account per UTC day. Try again after 00:00 UTC.`,
     );
-  if ((await pendingUploads(db, ownerId)) >= caps.maxPending)
+  if ((await pendingUploads(db, ownerId)) >= caps.maxPending) {
+    const waiting = (await pendingUploadNames(db, ownerId))
+      .map((f) => `${f.id} (${quoted(f.name)})`)
+      .join(", ");
     return new ReefError(
       429,
-      `You already have ${caps.maxPending} uploads in progress. Finish or delete one first; an upload that never starts is cleared after ${UNSTARTED_UPLOAD_MS / 60_000} minutes.`,
+      `You already have ${caps.maxPending} uploads in progress: ${waiting}. They may belong to another of your user's sessions. Run the upload command of one you created, or remove one you created with delete_file, then try again; an upload that never starts is cleared after ${UNSTARTED_UPLOAD_MS / 60_000} minutes.`,
     );
+  }
   if ((await residentBytes(db, ownerId)) + size > caps.maxAccountBytes)
     return new ReefError(
       413,

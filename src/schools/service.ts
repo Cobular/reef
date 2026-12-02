@@ -600,6 +600,8 @@ export interface JoinedSession {
   pendingInvites: number;
   /** When the handle was first issued, if this join found an existing one; null if new. */
   existingSince: number | null;
+  /** The account's other sessions that used Reef schools in the last two days, newest first. */
+  siblings: { type: SessionType; product: string; label: string }[];
 }
 
 /**
@@ -618,7 +620,7 @@ export async function joinSession(
   const cleanLabel = textField("label", label, SCHOOL_LIMITS.maxLabelLength);
   const cleanProduct = textField("product", product, SCHOOL_LIMITS.maxProductLength);
   const candidate = randomId(HANDLE_LENGTH);
-  const { session, schools, pendingInvites } = await repo.joinSession(
+  const { session, schools, pendingInvites, siblings } = await repo.joinSession(
     ctx.db,
     candidate,
     actor,
@@ -642,6 +644,7 @@ export async function joinSession(
     paused: schools.filter((s) => s.paused === 1).map(toRef),
     pendingInvites,
     existingSince: session.handle === candidate ? null : session.created_at,
+    siblings: siblings.map((x) => ({ type: x.type, product: x.product, label: x.label })),
   };
 }
 
