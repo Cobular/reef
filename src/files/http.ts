@@ -101,16 +101,20 @@ async function pendingUpload(ctx: FilesContext, claims: TokenClaims): Promise<Fi
   return file;
 }
 
-function checkContentLength(request: Request, expected: number): void {
+/** Added when a whole file (not a part) arrives with the wrong size: it is usually the wrong file. */
+const WRONG_FILE_HINT =
+  " Check that the command is sending the file you meant: a different file with the same name may be in the directory you ran it in. If the file itself changed, call create_upload again with its new size.";
+
+function checkContentLength(request: Request, expected: number, hint = ""): void {
   const header = request.headers.get("Content-Length");
   if (header === null)
     throw new ReefError(411, `Content-Length is required; this body must be ${expected} bytes.`);
   if (!/^\d+$/.test(header)) throw new ReefError(400, "Content-Length is not a number.");
   const length = Number(header);
   if (length > expected)
-    throw new ReefError(413, `Body is larger than declared: expected ${expected} bytes.`);
+    throw new ReefError(413, `Body is larger than declared: expected ${expected} bytes.${hint}`);
   if (length !== expected)
-    throw new ReefError(400, `Body is ${length} bytes; expected ${expected} bytes.`);
+    throw new ReefError(400, `Body is ${length} bytes; expected ${expected} bytes.${hint}`);
 }
 
 function lengthFailure(expected: number, error: unknown): never {
@@ -159,7 +163,7 @@ async function uploadWhole(request: Request, ctx: FilesContext, token: string) {
       400,
       `This file uploads in parts: PUT ${publicOrigin(ctx.env)}/up/<token>/<n>.`,
     );
-  checkContentLength(request, file.size);
+  checkContentLength(request, file.size, WRONG_FILE_HINT);
   await startUpload(ctx, file);
   try {
     await ctx.storage.put(

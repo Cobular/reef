@@ -110,7 +110,9 @@ describe("single upload", () => {
   it("enforces the declared size", async () => {
     const up = await newUpload(100);
     expect((await put(`/up/${up.token}`, up.key, bytes(101))).status).toBe(413);
-    expect((await put(`/up/${up.token}`, up.key, bytes(99))).status).toBe(400);
+    const wrongSize = await put(`/up/${up.token}`, up.key, bytes(99));
+    expect(wrongSize.status).toBe(400);
+    expect(await wrongSize.text()).toContain("the file you meant");
     expect((await fileRow(up.file.id))?.state).toBe("pending");
   });
 

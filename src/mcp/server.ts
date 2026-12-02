@@ -5,7 +5,7 @@ import {
   originValidationResponse,
 } from "@modelcontextprotocol/server";
 import { z } from "zod";
-import { RATE_LIMITS } from "../config";
+import { publicOrigin, RATE_LIMITS } from "../config";
 import { quoted, utc } from "../files/commands";
 import { getUser } from "../files/repo";
 import {
@@ -124,7 +124,7 @@ export function buildServer(env: Env, caller: Caller, partSize: number): McpServ
           "",
           up.parts > 1
             ? `Upload script (${up.parts} parts of ${partSize / 1024 / 1024} MiB; run it in the directory holding the file):`
-            : "Upload command (run it in the directory holding the file):",
+            : "Upload command (run it in the directory holding the file, or put the file's path after -T in place of its name):",
           up.command,
         ];
         if (up.python) {
@@ -138,6 +138,9 @@ export function buildServer(env: Env, caller: Caller, partSize: number): McpServ
           "",
           "Handoff line (expires= assumes the upload finishes now; it ends later if the upload takes longer):",
           up.handoff,
+          "",
+          "Page for a person (they sign in with GitHub and paste the handoff line; works on a phone):",
+          `${publicOrigin(env)}/files/${up.file.id}`,
           "",
           "Rules:",
           bullets(CREATE_UPLOAD_RULES),

@@ -619,6 +619,17 @@ export async function pendingUploads(db: D1Database, ownerId: number) {
   return row?.n ?? 0;
 }
 
+/** The account's uploads still in progress, oldest first, for the message that names them. */
+export async function pendingUploadNames(db: D1Database, ownerId: number) {
+  const rows = await db
+    .prepare(
+      "SELECT id, name FROM files WHERE owner_id = ? AND state = 'pending' ORDER BY created_at LIMIT 5",
+    )
+    .bind(ownerId)
+    .all<{ id: string; name: string }>();
+  return rows.results ?? [];
+}
+
 /**
  * Records that the first request carrying an upload's bytes arrived. Returns false if the file
  * is no longer pending (the cron job may have swept it).

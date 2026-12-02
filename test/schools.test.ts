@@ -1090,6 +1090,20 @@ describe("school MCP tools", () => {
     const again = await callTool(alice, "session_join", args);
     expect(again.text).toContain(`Session handle: ${handle}`);
     expect(again.text).toMatch(/This handle already existed \(first used \d{4}-\d\d-\d\dT/);
+    // A waiting check returns as soon as a message is there, and says so when none comes.
+    const idle = await callTool(alice, "school_unread", { handle, wait_seconds: 1 });
+    expect(idle.text).toBe("No unread messages after waiting 1 seconds.");
+    // A join lists the account's other recent sessions, never its own or another account's.
+    expect(first.text).toContain("None of your user's other sessions has used Reef schools");
+    const sibling = await callTool(alice, "session_join", {
+      type: "hosted_coding",
+      label: "frontend",
+      product: "codex",
+    });
+    expect(sibling.text).toContain('- "claude-code" "fix-ci" (local_coding)');
+    expect(sibling.text).not.toContain('"codex" "frontend"');
+    const other = await callTool(bob, "session_join", args);
+    expect(other.text).not.toContain('"fix-ci" (local_coding)');
 
     const hb = await join(bob);
     for (const text of ["one", "two", "three"]) await sendMessage(ctx(), bob.userId, hb, id, text);

@@ -401,6 +401,16 @@ export interface RoutedSchoolRow {
  */
 const SESSION_TOUCH_MS = 24 * 60 * 60 * 1000;
 
+/** How far back, and how many, of the account's other sessions session_join lists. */
+const SIBLING_SESSIONS_MS = 2 * SESSION_TOUCH_MS;
+const SIBLING_SESSIONS_SHOWN = 10;
+
+export interface SiblingSessionRow {
+  type: SessionType;
+  product: string;
+  label: string;
+}
+
 /**
  * Creates the session or refreshes its last_seen_at (at most once a day, like touchSession); the
  * handle stays the one first issued for this (account, type, product, label). Also returns the
@@ -414,9 +424,14 @@ export async function joinSession(
   product: string,
   label: string,
   now: number,
-): Promise<{ session: SessionRow; schools: RoutedSchoolRow[]; pendingInvites: number }> {
-  const [, session, schools, pending] = await db.batch<
-    SessionRow | RoutedSchoolRow | { n: number }
+): Promise<{
+  session: SessionRow;
+  schools: RoutedSchoolRow[];
+  pendingInvites: number;
+  siblings: SiblingSessionRow[];
+}> {
+  const [, session, schools, pending, siblings] = await db.batch<
+    SessionRow | RoutedSchoolRow | { n: number } | SiblingSessionRow
   >([
     // An upsert whose DO UPDATE is skipped returns no RETURNING row, so the row is read next.
     db
@@ -443,6 +458,16 @@ export async function joinSession(
     db
       .prepare("SELECT COUNT(*) AS n FROM school_members WHERE user_id = ? AND accepted = 0")
       .bind(userId),
+    // The account's other sessions seen lately, so a session can tell whether the one it wants
+    // to reach has joined at all. last_seen_at moves at most once a day, hence the wide window.
+    db
+      .prepare(
+        `SELECT type, product, label FROM sessions
+         WHERE user_id = ?1 AND last_seen_at > ?2
+           AND NOT (type = ?3 AND product = ?4 AND label = ?5)
+         ORDER BY last_seen_at DESC LIMIT ${SIBLING_SESSIONS_SHOWN}`,
+      )
+      .bind(userId, now - SIBLING_SESSIONS_MS, type, product, label),
   ]);
   const row = session?.results[0] as SessionRow | undefined;
   if (!row) throw new Error("session upsert returned no row");
@@ -450,6 +475,7 @@ export async function joinSession(
     session: row,
     schools: (schools?.results ?? []) as RoutedSchoolRow[],
     pendingInvites: (pending?.results[0] as { n: number } | undefined)?.n ?? 0,
+    siblings: (siblings?.results ?? []) as SiblingSessionRow[],
   };
 }
 
