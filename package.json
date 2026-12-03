@@ -19,7 +19,7 @@
   "devDependencies": {
     "@biomejs/biome": "^2.6.8",
     "@cloudflare/vitest-plugin": "^1.9.0",
-    "typescript": "^5.9.3",
+    "typescript": "^7.0.2",
     "vitest": "~4.1.12",
     "wrangler": "^4.166.0"
   },
